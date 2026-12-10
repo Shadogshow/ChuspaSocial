@@ -65,9 +65,9 @@ Si el muro se abre y lees «Aún no hay publicaciones.», no hay ningún error: 
 2. Elige **Preferencias**.
 3. En el bloque **Cuenta de usuario**, haz clic en **Preferencias de notificación**.
 
-![Página Preferencias con los bloques Cuenta de usuario, Blogs e Insignias; Preferencias de notificación es el último enlace del primer bloque](./captura-02-acceso-preferencias-notificacion.png)
+   ![Página Preferencias con los bloques Cuenta de usuario, Blogs e Insignias; Preferencias de notificación es el último enlace del primer bloque](./captura-02-acceso-preferencias-notificacion.png)
 
-La captura muestra la página **Preferencias** de una cuenta de prueba, con tres bloques: **Cuenta de usuario**, **Blogs** e **Insignias**. El enlace que necesitas, **Preferencias de notificación**, es el último del primer bloque. No lo confundas con **Preferencias de mensajes**, que está justo encima y sirve para la mensajería.
+   La captura muestra la página **Preferencias** de una cuenta de prueba, con tres bloques: **Cuenta de usuario**, **Blogs** e **Insignias**. El enlace que necesitas, **Preferencias de notificación**, es el último del primer bloque. No lo confundas con **Preferencias de mensajes**, que está justo encima y sirve para la mensajería.
 
 4. Baja hasta el apartado **ChuspaSocial**.
 5. Apaga el interruptor de cada aviso que no quieras recibir. La columna **Web** corresponde a los avisos dentro de Moodle y la columna **Email**, a los correos.
@@ -129,7 +129,7 @@ Los ejemplos se realizaron en un Moodle de prueba con personas, cursos y libros 
 
 **Situación:** Ana recibe demasiados avisos cuando comentan sus publicaciones, pero quiere conservar los demás.
 
-**Datos de entrada**
+**Datos de entrada:**
 
 | Dato | Valor |
 | --- | --- |
@@ -137,7 +137,7 @@ Los ejemplos se realizaron en un Moodle de prueba con personas, cursos y libros 
 | Aviso | **Nuevo comentario** |
 | Estado inicial | **Web** y **Email** encendidos |
 
-**Pasos**
+**Pasos:**
 
 1. Ana hace clic en su icono de usuario y elige **Preferencias**.
 2. En **Cuenta de usuario**, hace clic en **Preferencias de notificación**.
@@ -146,7 +146,7 @@ Los ejemplos se realizaron en un Moodle de prueba con personas, cursos y libros 
 5. En la misma fila, apaga el interruptor de **Email**.
 6. Vuelve a cargar la página para comprobar que el cambio se guardó.
 
-**Resultado obtenido**
+**Resultado obtenido:**
 
 ![Apartado ChuspaSocial de las preferencias con los dos interruptores de Nuevo comentario apagados y los demás encendidos](./captura-03-notificacion-silenciada.png)
 
@@ -156,7 +156,7 @@ En la captura, hecha después de volver a cargar la página, los dos interruptor
 
 **Situación:** Diego vende un libro y comparte el enlace de su anuncio. Ana quiere comprarlo.
 
-**Datos de entrada**
+**Datos de entrada:**
 
 | Dato | Valor |
 | --- | --- |
@@ -167,7 +167,7 @@ En la captura, hecha después de volver a cargar la página, los dos interruptor
 | Vende | Diego Ejemplo |
 | Compra | Ana Prueba |
 
-**Pasos**
+**Pasos:**
 
 1. Diego entra en **Libros**, hace clic en **Publicar libro**, completa los datos y guarda. Se abre la página de su anuncio.
 2. Diego copia la dirección de esa página y la comparte con Ana.
@@ -177,7 +177,7 @@ En la captura, hecha después de volver a cargar la página, los dos interruptor
 6. Diego abre **Mensajes** y encuentra la conversación con Ana marcada como no leída.
 7. Tras la entrega, Diego abre su anuncio y hace clic en **Marcar como vendido**.
 
-**Resultado obtenido**
+**Resultado obtenido:**
 
 ![Conversación con Diego Ejemplo en la mensajería de Moodle con la propuesta de entrega ya enviada](./captura-05-mensaje-al-vendedor.png)
 
