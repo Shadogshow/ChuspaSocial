@@ -1,4 +1,19 @@
 <?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
 namespace local_chuspasocial\local;
 
 /**
@@ -6,64 +21,50 @@ namespace local_chuspasocial\local;
  *
  * @package    local_chuspasocial
  * @category   test
+ * @copyright  2026 SIS-INF
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_chuspasocial\local\report_service::create_report
  */
 class report_service_test extends \advanced_testcase {
-
     protected function setUp(): void {
         $this->resetAfterTest(true);
     }
 
     public function test_create_report_valido(): void {
+        global $DB;
+
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
+        $this->setUser($user);
 
-        $data = (object) [
-            'userid' => $user->id,
-            'itemtype' => 'post',
-            'itemid' => 101,
-            'reason' => 'Contenido inapropiado',
-        ];
+        $reportid = report_service::create_report('post', 101, 'Contenido inapropiado');
 
-        $report = report_service::create_report($data);
-
-        $this->assertNotEmpty($report);
-        $this->assertEquals($user->id, $report->userid);
+        $this->assertGreaterThan(0, $reportid);
+        $report = $DB->get_record('local_chuspasocial_report', ['id' => $reportid], '*', MUST_EXIST);
+        $this->assertEquals($user->id, $report->reporterid);
         $this->assertEquals('post', $report->itemtype);
     }
 
     public function test_create_report_duplicado(): void {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
-
-        $data = (object) [
-            'userid' => $user->id,
-            'itemtype' => 'post',
-            'itemid' => 101,
-            'reason' => 'Primer reporte',
-        ];
+        $this->setUser($user);
 
         // Se crea el primer reporte válido
-        report_service::create_report($data);
+        report_service::create_report('post', 101, 'Primer reporte');
 
         // Intentar crear exactamente el mismo reporte debe lanzar una excepción
         $this->expectException(\moodle_exception::class);
-        report_service::create_report($data);
+        report_service::create_report('post', 101, 'Primer reporte');
     }
 
     public function test_create_report_itemtype_invalido(): void {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
-
-        $data = (object) [
-            'userid' => $user->id,
-            'itemtype' => 'itemtype_no_existente',
-            'itemid' => 101,
-            'reason' => 'Prueba itemtype inválido',
-        ];
+        $this->setUser($user);
 
         $this->expectException(\invalid_parameter_exception::class);
-        report_service::create_report($data);
+        report_service::create_report('itemtype_no_existente', 101, 'Prueba itemtype inválido');
     }
 
     /**
@@ -174,5 +175,4 @@ class report_service_test extends \advanced_testcase {
         $report = $DB->get_record('local_chuspasocial_report', ['id' => $reportid]);
         $this->assertEquals('open', $report->status);
     }
-
 }
