@@ -1,0 +1,721 @@
+
+openapi: 3.1.0
+
+info:
+  title: ChuspaSocial - Moodle Web Services API
+  version: 1.0.0
+  description: |
+    Documentación OpenAPI de los seis servicios externos del plugin
+    local_chuspasocial.
+
+    Los servicios están registrados en src/db/services.php con ajax: true.
+
+    Se documentan dos mecanismos de invocación:
+    - REST mediante /webservice/rest/server.php. Requiere que el administrador
+      habilite los servicios en un servicio externo de Moodle y configure
+      un token con los permisos correspondientes.
+    - AJAX mediante /lib/ajax/service.php. Utiliza la sesión autenticada
+      de Moodle y el mecanismo de llamadas de core/ajax.
+
+    Los parámetros PARAM_* corresponden a los tipos de validación de Moodle.
+    Los timestamps se expresan en segundos Unix.
+
+servers:
+  - url: /
+    description: Servidor Moodle donde está instalado ChuspaSocial.
+
+tags:
+  - name: Publicaciones
+    description: Consulta de publicaciones del muro.
+  - name: Comentarios
+    description: Creación de comentarios.
+  - name: Reacciones
+    description: Gestión de reacciones.
+  - name: Seguimiento
+    description: Seguimiento de usuarios y etiquetas.
+  - name: Mercado
+    description: Consulta de anuncios de libros.
+  - name: Reportes
+    description: Reportes para moderación.
+
+paths:
+  /webservice/rest/server.php:
+    post:
+      summary: Invocar servicios de ChuspaSocial mediante REST
+      description: |
+        Endpoint REST estándar de Moodle. El nombre de la función se envía
+        mediante wsfunction. Los argumentos de cada servicio se envían como
+        parámetros de formulario.
+
+        Es necesario que el servicio externo de Moodle incluya las funciones
+        solicitadas y que el token tenga los permisos necesarios.
+      operationId: invokeRestService
+      tags:
+        - Publicaciones
+        - Comentarios
+        - Reacciones
+        - Seguimiento
+        - Mercado
+        - Reportes
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - wstoken
+                - wsfunction
+              properties:
+                wstoken:
+                  type: string
+                  description: Token de autenticación REST de Moodle.
+                wsfunction:
+                  type: string
+                  enum:
+                    - local_chuspasocial_get_posts
+                    - local_chuspasocial_add_comment
+                    - local_chuspasocial_toggle_reaction
+                    - local_chuspasocial_get_listings
+                    - local_chuspasocial_toggle_follow
+                    - local_chuspasocial_report_item
+                moodlewsrestformat:
+                  type: string
+                  enum: [json]
+                  default: json
+                postid:
+                  type: integer
+                content:
+                  type: string
+                reactiontype:
+                  type: string
+                  enum: [like, celebrate, insightful]
+                  default: like
+                courseid:
+                  type: integer
+                  default: 0
+                page:
+                  type: integer
+                  default: 0
+                perpage:
+                  type: integer
+                  default: 20
+                search:
+                  type: string
+                  default: ""
+                categoryid:
+                  type: integer
+                  default: 0
+                limit:
+                  type: integer
+                  default: 20
+                offset:
+                  type: integer
+                  default: 0
+                component:
+                  type: string
+                  enum: [user, tag]
+                itemid:
+                  type: integer
+                itemtype:
+                  type: string
+                  enum: [post, comment, listing]
+                reason:
+                  type: string
+            examples:
+              obtenerPublicaciones:
+                summary: Consultar publicaciones
+                value:
+                  wstoken: "TOKEN_MOODLE"
+                  wsfunction: local_chuspasocial_get_posts
+                  moodlewsrestformat: json
+                  courseid: 0
+                  page: 0
+                  perpage: 20
+              agregarComentario:
+                summary: Agregar comentario
+                value:
+                  wstoken: "TOKEN_MOODLE"
+                  wsfunction: local_chuspasocial_add_comment
+                  moodlewsrestformat: json
+                  postid: 15
+                  content: "Gracias por compartirlo"
+      responses:
+        "200":
+          description: |
+            Respuesta JSON del servicio solicitado. La estructura depende
+            de la función invocada.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/PostsResponse"
+                  - $ref: "#/components/schemas/CommentResponse"
+                  - $ref: "#/components/schemas/ReactionResponse"
+                  - $ref: "#/components/schemas/ListingsResponse"
+                  - $ref: "#/components/schemas/FollowResponse"
+                  - $ref: "#/components/schemas/ReportResponse"
+              examples:
+                publicaciones:
+                  value:
+                    posts: []
+                comentario:
+                  value:
+                    id: 8
+                    postid: 15
+                    userid: 4
+                    content: "Gracias por compartirlo"
+                    contentformat: 2
+                    timecreated: 1762900500
+                reaccion:
+                  value:
+                    reacted: true
+                anuncios:
+                  value:
+                    listings: []
+                seguimiento:
+                  value:
+                    status: true
+                    action: followed
+                    message: "Siguiendo"
+                reporte:
+                  value:
+                    status: true
+        "400":
+          $ref: "#/components/responses/InvalidParameter"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/PermissionError"
+        default:
+          $ref: "#/components/responses/MoodleErrorResponse"
+
+  /lib/ajax/service.php:
+    post:
+      summary: Invocar servicios de ChuspaSocial mediante AJAX
+      description: |
+        Endpoint AJAX de Moodle. Los servicios se invocan desde JavaScript
+        utilizando el módulo core/ajax.
+
+        El cuerpo de la petición contiene una lista de llamadas. Cada llamada
+        incluye un índice, el nombre del método y sus argumentos.
+
+        Moodle utiliza la sesión autenticada y la clave de sesión (sesskey).
+        La respuesta del endpoint AJAX utiliza el formato de respuesta
+        del mecanismo AJAX de Moodle.
+      operationId: invokeAjaxService
+      tags:
+        - Publicaciones
+        - Comentarios
+        - Reacciones
+        - Seguimiento
+        - Mercado
+        - Reportes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                oneOf:
+                  - $ref: "#/components/schemas/GetPostsAjaxCall"
+                  - $ref: "#/components/schemas/AddCommentAjaxCall"
+                  - $ref: "#/components/schemas/ToggleReactionAjaxCall"
+                  - $ref: "#/components/schemas/GetListingsAjaxCall"
+                  - $ref: "#/components/schemas/ToggleFollowAjaxCall"
+                  - $ref: "#/components/schemas/ReportItemAjaxCall"
+            examples:
+              obtenerPublicaciones:
+                summary: Consultar publicaciones
+                value:
+                  - index: 0
+                    methodname: local_chuspasocial_get_posts
+                    args:
+                      courseid: 0
+                      page: 0
+                      perpage: 20
+              agregarComentario:
+                summary: Agregar comentario
+                value:
+                  - index: 0
+                    methodname: local_chuspasocial_add_comment
+                    args:
+                      postid: 15
+                      content: "Gracias por compartirlo"
+              alternarReaccion:
+                summary: Alternar reacción
+                value:
+                  - index: 0
+                    methodname: local_chuspasocial_toggle_reaction
+                    args:
+                      postid: 15
+                      reactiontype: like
+      responses:
+        "200":
+          description: |
+            Respuesta del mecanismo AJAX de Moodle. Los resultados de cada
+            llamada corresponden a la estructura definida por el servicio.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                ejemplo:
+                  summary: Resultado de una llamada AJAX
+                  value:
+                    - error: false
+                      data:
+                        reacted: true
+        "400":
+          $ref: "#/components/responses/InvalidParameter"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/PermissionError"
+        default:
+          $ref: "#/components/responses/MoodleErrorResponse"
+
+components:
+  schemas:
+    GetPostsAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_get_posts
+        args:
+          $ref: "#/components/schemas/GetPostsParams"
+
+    AddCommentAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_add_comment
+        args:
+          $ref: "#/components/schemas/AddCommentParams"
+
+    ToggleReactionAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_toggle_reaction
+        args:
+          $ref: "#/components/schemas/ToggleReactionParams"
+
+    GetListingsAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_get_listings
+        args:
+          $ref: "#/components/schemas/GetListingsParams"
+
+    ToggleFollowAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_toggle_follow
+        args:
+          $ref: "#/components/schemas/ToggleFollowParams"
+
+    ReportItemAjaxCall:
+      type: object
+      required: [index, methodname, args]
+      properties:
+        index:
+          type: integer
+          example: 0
+        methodname:
+          type: string
+          const: local_chuspasocial_report_item
+        args:
+          $ref: "#/components/schemas/ReportItemParams"
+
+    GetPostsParams:
+      type: object
+      properties:
+        courseid:
+          type: integer
+          default: 0
+          description: ID del curso. Cero consulta el muro general.
+        page:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Número de página, comenzando en cero.
+        perpage:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+          description: Cantidad de publicaciones por página.
+      additionalProperties: false
+
+    AddCommentParams:
+      type: object
+      required: [postid, content]
+      properties:
+        postid:
+          type: integer
+          description: ID de la publicación.
+        content:
+          type: string
+          description: Contenido del comentario (PARAM_RAW_TRIMMED).
+      additionalProperties: false
+
+    ToggleReactionParams:
+      type: object
+      required: [postid]
+      properties:
+        postid:
+          type: integer
+          description: ID de la publicación.
+        reactiontype:
+          type: string
+          enum: [like, celebrate, insightful]
+          default: like
+          description: |
+            Tipo de reacción. Aunque se reconocen los tres valores,
+            actualmente solo se procesa like. Los otros dos producen
+            el error Moodle notavailable.
+      additionalProperties: false
+
+    GetListingsParams:
+      type: object
+      properties:
+        search:
+          type: string
+          default: ""
+          description: Búsqueda por título o autor.
+        page:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Número de página.
+        perpage:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+          description: Anuncios por página.
+        categoryid:
+          type: integer
+          minimum: 0
+          default: 0
+          description: ID de categoría de cursos; cero no filtra.
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+          description: Máximo de anuncios a devolver.
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Cantidad de anuncios que se omiten.
+      additionalProperties: false
+
+    ToggleFollowParams:
+      type: object
+      required: [component, itemid]
+      properties:
+        component:
+          type: string
+          enum: [user, tag]
+          description: Tipo de elemento que se desea seguir.
+        itemid:
+          type: integer
+          description: ID del usuario o etiqueta.
+      additionalProperties: false
+
+    ReportItemParams:
+      type: object
+      required: [itemtype, itemid, reason]
+      properties:
+        itemtype:
+          type: string
+          enum: [post, comment, listing]
+          description: Tipo de elemento reportado.
+        itemid:
+          type: integer
+          minimum: 1
+          description: ID del elemento reportado.
+        reason:
+          type: string
+          description: Motivo del reporte (PARAM_RAW_TRIMMED).
+      additionalProperties: false
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+        userid:
+          type: integer
+        content:
+          type: string
+          description: Contenido formateado de la publicación.
+        contentformat:
+          type: integer
+        timecreated:
+          type: integer
+          description: Timestamp Unix de creación.
+        authorfullname:
+          type: string
+        authorpictureurl:
+          type: string
+          format: uri
+        canedit:
+          type: boolean
+        candelete:
+          type: boolean
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+                format: uri
+              filename:
+                type: string
+            required: [url, filename]
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              url:
+                type: string
+                format: uri
+            required: [name, url]
+        reactions:
+          type: integer
+        hasreacted:
+          type: boolean
+      required:
+        - id
+        - userid
+        - content
+        - contentformat
+        - timecreated
+        - authorfullname
+        - authorpictureurl
+        - canedit
+        - candelete
+        - images
+        - tags
+        - reactions
+        - hasreacted
+
+    PostsResponse:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+      required: [posts]
+
+    CommentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        postid:
+          type: integer
+        userid:
+          type: integer
+        content:
+          type: string
+        contentformat:
+          type: integer
+        timecreated:
+          type: integer
+      required: [id, postid, userid, content, contentformat, timecreated]
+
+    ReactionResponse:
+      type: object
+      properties:
+        reacted:
+          type: boolean
+      required: [reacted]
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+        userid:
+          type: integer
+        title:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+        descriptionformat:
+          type: integer
+        price:
+          type: number
+          format: float
+        externalcontact:
+          type: string
+        status:
+          type: string
+          enum: [available, sold]
+        timecreated:
+          type: integer
+      required:
+        - id
+        - userid
+        - title
+        - author
+        - description
+        - descriptionformat
+        - price
+        - externalcontact
+        - status
+        - timecreated
+
+    ListingsResponse:
+      type: object
+      properties:
+        listings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+      required: [listings]
+
+    FollowResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+        action:
+          type: string
+          enum: [followed, unfollowed]
+        message:
+          type: string
+      required: [status, action, message]
+
+    ReportResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+      required: [status]
+
+    MoodleError:
+      type: object
+      description: Estructura general de error de Moodle.
+      properties:
+        exception:
+          type: string
+        errorcode:
+          type: string
+        message:
+          type: string
+        debuginfo:
+          type: string
+
+  responses:
+    InvalidParameter:
+      description: Parámetros inválidos. Moodle puede lanzar invalid_parameter_exception.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MoodleError"
+          example:
+            exception: invalid_parameter_exception
+            errorcode: invalidparameter
+            message: Invalid parameter value detected
+
+    AuthenticationError:
+      description: Sesión o token de autenticación no válido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MoodleError"
+          example:
+            exception: moodle_exception
+            errorcode: invalidtoken
+            message: Invalid token
+
+    PermissionError:
+      description: El usuario no tiene la capacidad requerida.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MoodleError"
+          example:
+            exception: required_capability_exception
+            errorcode: nopermissions
+            message: You do not have permission to do this.
+
+    MoodleErrorResponse:
+      description: Error general devuelto por Moodle.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MoodleError"
+          example:
+            exception: moodle_exception
+            errorcode: error
+            message: Moodle error
+
+x-moodle-services:
+  local_chuspasocial_get_posts:
+    type: read
+    capability: local/chuspasocial:view
+    description: Devuelve publicaciones del muro general o de un curso.
+  local_chuspasocial_add_comment:
+    type: write
+    capability: local/chuspasocial:comment
+    description: Agrega un comentario a una publicación.
+  local_chuspasocial_toggle_reaction:
+    type: write
+    capability: local/chuspasocial:react
+    description: Alterna la reacción like de una publicación.
+  local_chuspasocial_get_listings:
+    type: read
+    capability: local/chuspasocial:view
+    description: Consulta anuncios de libros.
+  local_chuspasocial_toggle_follow:
+    type: write
+    capability: local/chuspasocial:follow
+    description: Sigue o deja de seguir usuarios y etiquetas.
+  local_chuspasocial_report_item:
+    type: write
+    capability: local/chuspasocial:report
+    description: Reporta publicaciones, comentarios o anuncios.

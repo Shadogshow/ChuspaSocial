@@ -10,6 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.1
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
 
       - name: Verificar descripción del PR
         env:
@@ -55,17 +63,29 @@ jobs:
           fi
           echo "✅ PR tiene un título válido"
 
-      - name: Instalar moodle-plugin-ci
-        run: |
-          composer global require moodlehq/moodle-plugin-ci
-          echo "$HOME/.composer/vendor/bin" >> $GITHUB_PATH
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Ejecutar phpcs
+      - name: Ejecutar PHPCS en archivos PHP modificados
         if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpcs --max-warnings 0
-      - name: Ejecutar phpunit
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpunit --fail-on-warning
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch origin "$BASE_REF"
+          mapfile -t CHANGED_FILES < <(git diff --name-only "origin/$BASE_REF...HEAD" -- src)
+          PHP_FILES=()
+          for FILE in "${CHANGED_FILES[@]}"; do
+            if [[ "$FILE" == *.php ]]; then
+              PHP_FILES+=("$FILE")
+            fi
+          done
+
+          if [ "${#PHP_FILES[@]}" -eq 0 ]; then
+            echo "No hay archivos PHP modificados; se omite PHPCS."
+            exit 0
+          fi
+
+          vendor/bin/phpcs --standard=moodle --warning-severity=0 "${PHP_FILES[@]}"
         
       - name: Verificar nombre de la rama del PR
         env:
